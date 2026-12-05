@@ -1,0 +1,40 @@
+workflows:
+  hoshvareh-android:
+    name: Hoshvareh AI APK
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    scripts:
+      - name: Extract Android project
+        script: |
+          set -e
+          unzip -o Hoshvareh-Starter-Android10.zip -d extracted
+
+      - name: Find Android project
+        script: |
+          set -e
+          PROJECT_FILE=$(find extracted -type f \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -print -quit)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "Android Gradle project was not found."
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$CM_ENV"
+
+      - name: Build Hoshvareh APK
+        script: |
+          set -e
+          cd "$PROJECT_DIR"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+    artifacts:
+      - extracted/**/app/build/outputs/apk/debug/*.apk
