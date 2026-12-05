@@ -1,3 +1,4 @@
+
 workflows:
   hoshvareh-android:
     name: Hoshvareh AI APK
@@ -22,6 +23,24 @@ workflows:
 
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$CM_ENV"
+
+      - name: Fix Java and Kotlin compatibility
+        script: |
+          set -e
+          cd "$PROJECT_DIR"
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          file = Path("app/build.gradle.kts")
+          content = file.read_text()
+
+          content = content.replace("VERSION_1_8", "VERSION_17")
+          content = content.replace('jvmTarget = "1.8"', 'jvmTarget = "17"')
+
+          file.write_text(content)
+          print("Java and Kotlin targets updated to 17.")
+          PY
 
       - name: Build Hoshvareh APK
         script: |
